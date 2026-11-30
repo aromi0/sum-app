@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="더하기">
 <meta name="format-detection" content="telephone=no">
 <meta name="theme-color" content="#FAF6EE">
-<meta name="description" content="숫자만 입력하면 바로 더해 주는 계산 메모, 시트별로 나눠서">
+<meta name="description" content="표에 숫자를 넣으면 맨 아래 합계가 바로 나오는 계산 표, 시트별로 나눠서">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23F26430'/%3E%3Cpath d='M32 19v26M19 32h26' stroke='%23fff' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
   :root{
@@ -21,6 +21,7 @@
     --ink-2:#4A423B;
     --muted:#7C7269;
     --line:#EDE5D9;
+    --cell:#E8DECD;
     --accent:#F26430;
     --accent-2:#C2451B;
     --accent-soft:#FFF1E9;
@@ -45,15 +46,15 @@
     min-height:100dvh;
     padding:
       max(16px, env(safe-area-inset-top))
-      max(16px, env(safe-area-inset-right))
+      max(14px, env(safe-area-inset-right))
       calc(30px + env(safe-area-inset-bottom))
-      max(16px, env(safe-area-inset-left));
+      max(14px, env(safe-area-inset-left));
   }
   body.locked{overflow:hidden}
   .app{max-width:460px; margin:0 auto; display:flex; flex-direction:column; gap:12px}
 
   /* ---------- header ---------- */
-  .head{display:flex; align-items:center; gap:10px; padding:2px 4px 0}
+  .head{display:flex; align-items:center; gap:10px; padding:2px 2px 0}
   .mark{
     width:30px; height:30px; border-radius:10px; flex:0 0 auto;
     background:linear-gradient(180deg,#FF7A45,#EF5A22);
@@ -116,182 +117,165 @@
   }
   .new-sheet:active{transform:scale(.97); background:#FFE5D6}
 
-  /* ---------- total ---------- */
-  .total-card{
-    position:relative; overflow:hidden;
-    background:linear-gradient(180deg,#FFFFFF 0%, #FFFCF6 100%);
+  /* ---------- the table ---------- */
+  .sheet{display:flex; flex-direction:column; gap:10px}
+  .table{
+    background:var(--card);
     border:1px solid var(--line);
-    border-radius:24px;
-    padding:16px 18px 14px;
+    border-radius:20px;
+    overflow:hidden;
     box-shadow:var(--shadow);
   }
-  .total-card::after{
-    content:""; position:absolute; right:-50px; top:-70px; width:190px; height:190px; border-radius:50%;
-    background:radial-gradient(circle, rgba(242,100,48,.13), rgba(242,100,48,0) 70%);
-    pointer-events:none;
+  .thead,.trow{display:grid; grid-template-columns:30px minmax(0,1fr) 138px 38px; align-items:stretch}
+  @media (min-width:400px){
+    .thead,.trow{grid-template-columns:34px minmax(0,1fr) 156px 40px}
   }
-  .total-top{display:flex; align-items:center; gap:8px; position:relative}
-  .total-label{font-size:13px; font-weight:700; color:var(--muted); letter-spacing:.02em}
-  .copy{
-    margin-left:auto; position:relative; z-index:1;
-    display:inline-flex; align-items:center; gap:5px;
-    min-height:34px; padding:0 12px; border-radius:999px;
-    border:1px solid var(--line); background:#FFFDFA; color:var(--ink-2);
-    font-family:inherit; font-size:12.5px; font-weight:650; cursor:pointer;
-    transition:transform .08s ease, background .15s ease, border-color .15s ease;
+  .thead{
+    background:linear-gradient(180deg,#FBF6EE,#F8F1E6);
+    border-bottom:1px solid var(--cell);
+    font-size:11px; font-weight:760; color:#8D8175; letter-spacing:.05em;
   }
-  .copy svg{width:13px; height:13px}
-  .copy:active{transform:scale(.97); background:#FBF5EC}
-  .copy:disabled{opacity:.4; cursor:default}
-  .total-value{
-    position:relative; z-index:1;
-    font-size:clamp(40px, 12vw, 56px);
-    font-weight:820;
-    line-height:1.06;
-    letter-spacing:-.035em;
+  .thead > span{
+    display:flex; align-items:center; padding:8px 9px;
+    border-right:1px solid #F1E8DA;
+  }
+  .thead > span:last-child{border-right:0}
+  .thead .c-idx{justify-content:center; padding:8px 0}
+  .thead .c-num{justify-content:flex-end}
+
+  .tbody{background:#fff}
+  .trow{
+    position:relative;
+    border-bottom:1px solid #F1E8DA;
+    transition:background .12s ease;
+  }
+  .trow:last-child{border-bottom:0}
+  .trow:focus-within{background:#FFFCF8}
+  .trow.fresh{animation:pop .34s cubic-bezier(.2,.9,.3,1.2)}
+  @keyframes pop{
+    0%{opacity:.25; background:#FFF1E9}
+    100%{opacity:1; background:#fff}
+  }
+  .trow > .c-idx{
+    display:flex; align-items:center; justify-content:center;
+    background:#FDFAF5; border-right:1px solid #F1E8DA;
+    font-size:11px; font-weight:720; color:#A1958A;
+    font-variant-numeric:tabular-nums; letter-spacing:.02em;
+    padding:0 2px;
+  }
+  .trow.draft > .c-idx{color:#C6BAAD}
+  .cell{
+    display:block; width:100%; min-width:0;
+    border:0; background:transparent; outline:none;
+    font-family:inherit; color:var(--ink);
+    border-radius:0;
+  }
+  .cell-memo{
+    font-size:16px; color:var(--ink-2);
+    padding:13px 9px;
+    border-right:1px solid #F1E8DA;
+  }
+  .cell-memo::placeholder{color:#C6BAAD}
+  .cell-num{
+    font-size:16px; font-weight:780; letter-spacing:-.02em;
+    text-align:right; padding:13px 8px;
     font-variant-numeric:tabular-nums;
-    margin:6px 0 2px;
+    border-right:1px solid #F1E8DA;
+    overflow:hidden;
+  }
+  .cell-num::placeholder{color:#D5CBBE; font-weight:600}
+  .cell:focus{background:#FFF8F2}
+  .cell-memo:focus{box-shadow:inset 0 0 0 2px #FBDCCB}
+  .cell-num:focus{box-shadow:inset 0 0 0 2px #FBDCCB}
+  .trow.neg .cell-num{color:var(--danger)}
+  /* keep every input at 16px+ so iOS Safari never zooms the page on focus;
+     long numbers instead tighten their letter spacing */
+  .cell-num.n2{letter-spacing:-.045em}
+  .cell-num.n3{letter-spacing:-.06em}
+  .cell.invalid{background:#FFF3F0; box-shadow:inset 0 0 0 2px #F0B6A8}
+
+  .c-del{
+    display:grid; place-items:center;
+    border:0; background:transparent; color:#CAC0B3;
+    font-family:inherit; font-size:18px; line-height:1; cursor:pointer;
+    transition:background .15s ease, color .15s ease, transform .08s ease;
+  }
+  .c-del:hover{background:#FBF3EC; color:#B4644A}
+  .c-del:active{transform:scale(.9); background:#F8E9E1; color:var(--danger)}
+
+  .add-row{
+    width:100%; display:flex; align-items:center; justify-content:center; gap:6px;
+    min-height:46px; border:0; border-bottom:1px solid var(--cell);
+    background:#FFFDFA; color:var(--accent-2);
+    font-family:inherit; font-size:14px; font-weight:750; letter-spacing:-.01em;
+    cursor:pointer; transition:background .15s ease;
+  }
+  .add-row:active{background:#FFEFE4}
+  .add-row .plus{font-size:17px; font-weight:600; line-height:1; margin-top:-2px}
+
+  /* ---------- total row (bottom of the table) ---------- */
+  .tfoot{
+    background:linear-gradient(180deg,#FFF6EF,#FFEDE0);
+    padding:12px 14px 13px;
+  }
+  .tf-top{display:flex; align-items:center; gap:7px}
+  .tf-label{font-size:13.5px; font-weight:820; color:#8E4A2A; letter-spacing:-.01em}
+  .tf-count{
+    font-size:11.5px; font-weight:700; color:#A9846E;
+    background:rgba(255,255,255,.72); border-radius:999px; padding:2px 8px;
+    font-variant-numeric:tabular-nums;
+  }
+  .copy{
+    margin-left:auto; display:inline-flex; align-items:center; gap:4px;
+    min-height:30px; padding:0 10px; border-radius:999px;
+    border:1px solid #F3CDB8; background:#fff; color:#A84A25;
+    font-family:inherit; font-size:11.5px; font-weight:750; cursor:pointer;
+    transition:transform .08s ease, background .15s ease;
+  }
+  .copy svg{width:12px; height:12px}
+  .copy:active{transform:scale(.96); background:#FFF7F1}
+  .copy:disabled{opacity:.42; cursor:default; transform:none}
+  .tf-value{
+    margin-top:5px;
+    font-size:clamp(30px, 9.5vw, 42px);
+    font-weight:830; line-height:1.06; letter-spacing:-.035em;
+    font-variant-numeric:tabular-nums; color:var(--ink);
     word-break:break-all;
     transition:transform .18s cubic-bezier(.2,.9,.3,1.4);
     transform-origin:left center;
   }
-  .total-value.md{font-size:clamp(31px, 9vw, 44px)}
-  .total-value.sm{font-size:clamp(24px, 7vw, 33px)}
-  .total-value.bump{transform:scale(1.035)}
-  .total-foot{position:relative; z-index:1; display:flex; align-items:baseline; gap:8px; min-height:16px}
-  .total-foot .last{font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums}
-
-  /* ---------- entry ---------- */
-  .entry{
-    background:var(--card);
-    border:1px solid var(--line);
-    border-radius:24px;
-    padding:12px;
-    box-shadow:var(--shadow);
-  }
-  .field{
-    display:flex; align-items:center; gap:8px;
-    background:#FBF8F2; border:1.5px solid var(--line);
-    border-radius:16px; padding:2px 14px;
-    transition:border-color .15s ease, box-shadow .15s ease, background .15s ease;
-  }
-  .field:focus-within{border-color:var(--accent); background:#fff; box-shadow:0 0 0 4px var(--accent-soft)}
-  .field.invalid{border-color:#E9A08F; background:#FFF7F4}
-  #numInput{
-    flex:1 1 auto; min-width:0; width:100%;
-    border:0; background:transparent; outline:none; color:var(--ink);
-    font-family:inherit; font-size:26px; font-weight:750; letter-spacing:-.02em;
-    font-variant-numeric:tabular-nums;
-    padding:11px 0;
-  }
-  #numInput::placeholder{color:#C9BFB2; font-weight:600}
-  .memo-wrap{margin-top:8px}
-  #memoInput{
-    display:block; width:100%;
-    border:1.5px solid transparent; background:#FBF8F2; color:var(--ink-2);
-    border-radius:14px; padding:11px 14px;
-    /* 16px keeps iOS Safari from zooming the page when the field is focused */
-    font-family:inherit; font-size:16px; outline:none;
-    transition:border-color .15s ease, background .15s ease, box-shadow .15s ease;
-  }
-  #memoInput::placeholder{color:#B9AFA3}
-  #memoInput:focus{border-color:#EFD9CC; background:#fff; box-shadow:0 0 0 4px rgba(255,241,233,.9)}
-  .add{
-    width:100%; margin-top:10px; min-height:56px;
-    display:inline-flex; align-items:center; justify-content:center; gap:8px;
-    border:0; border-radius:18px; cursor:pointer;
-    background:linear-gradient(180deg,#FF7A45,#EF5A22);
-    color:#fff; font-family:inherit; font-size:18px; font-weight:750; letter-spacing:-.01em;
-    box-shadow:0 12px 22px -12px rgba(239,90,34,.95), inset 0 1px 0 rgba(255,255,255,.28);
-    transition:transform .08s ease, filter .15s ease;
-  }
-  .add .plus{font-size:22px; font-weight:600; line-height:1; margin-top:-2px}
-  .add:active{transform:translateY(1px) scale(.994); filter:brightness(.97)}
-  .quick{display:flex; gap:8px; margin-top:9px}
-  .quiet{
-    flex:1 1 0; min-height:44px; padding:0 10px;
-    display:inline-flex; align-items:center; justify-content:center; gap:6px;
-    border:1px solid var(--line); border-radius:14px;
-    background:#FCF9F4; color:var(--ink-2);
-    font-family:inherit; font-size:13.5px; font-weight:650; cursor:pointer;
-    transition:transform .08s ease, background .15s ease, border-color .15s, color .15s;
-  }
-  .quiet svg{width:14px; height:14px; opacity:.75}
-  .quiet:active{transform:scale(.985); background:#F6F0E7}
-  .quiet:disabled{opacity:.38; cursor:default; transform:none; background:#FCF9F4}
-  .quiet.armed{background:#FDEDE8; border-color:#F2C7B9; color:var(--danger); font-weight:750}
-
-  /* ---------- history ---------- */
-  .history{padding-top:2px}
-  .history-head{display:flex; align-items:baseline; justify-content:space-between; padding:0 6px 8px}
-  .history-head h2{margin:0; font-size:15px; font-weight:750; letter-spacing:-.01em}
-  .history-head .sort{font-size:11.5px; color:var(--muted); font-weight:600}
-  .list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px}
-  .row{
-    display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:6px;
-    background:var(--card); border:1px solid var(--line); border-radius:16px;
-    padding:11px 8px 10px 14px;
-    box-shadow:0 1px 0 rgba(60,40,20,.03);
-  }
-  .row-body{min-width:0}
-  .row-l1{display:flex; align-items:baseline; gap:7px; min-width:0}
-  .idx{
-    flex:0 0 auto; font-size:11px; font-weight:700; color:#8E8478;
-    font-variant-numeric:tabular-nums; letter-spacing:.02em;
-  }
-  .amt{
-    font-size:17.5px; font-weight:780; letter-spacing:-.02em;
-    font-variant-numeric:tabular-nums; color:var(--ink);
+  .tf-value.md{font-size:clamp(24px, 7.6vw, 34px)}
+  .tf-value.sm{font-size:clamp(20px, 6.2vw, 28px)}
+  .tf-value.bump{transform:scale(1.025)}
+  .tf-last{
+    margin-top:2px; font-size:11.5px; color:#A98672;
+    font-variant-numeric:tabular-nums; min-height:15px;
     overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
   }
-  .amt.neg{color:var(--danger)}
-  .row-l2{
-    display:flex; align-items:center; gap:6px; margin-top:3px;
-    font-size:11.5px; color:var(--muted); font-variant-numeric:tabular-nums;
-    min-width:0; overflow:hidden;
-  }
-  .cum{font-weight:700; color:#6B6158; white-space:nowrap}
-  .dot{opacity:.5}
-  .time{white-space:nowrap}
-  .memo{
-    min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-    color:#9A6B52; background:#FFF4EC; border-radius:6px; padding:1px 6px; font-weight:600;
-  }
-  .del{
-    flex:0 0 auto; width:36px; height:36px; border-radius:12px;
-    display:grid; place-items:center;
-    border:0; background:transparent; color:#B3A79A; cursor:pointer;
-    font-family:inherit; font-size:20px; line-height:1;
-    transition:background .15s ease, color .15s ease, transform .08s ease;
-  }
-  .del:hover{background:#FBF3EC; color:#B4644A}
-  .del:active{transform:scale(.92); background:#F8E9E1; color:var(--danger)}
-  .row.fresh{animation:pop .34s cubic-bezier(.2,.9,.3,1.2)}
-  @keyframes pop{
-    0%{opacity:0; transform:translateY(-6px) scale(.985)}
-    100%{opacity:1; transform:none}
-  }
 
-  .empty{
-    background:rgba(255,255,255,.55);
-    border:1.5px dashed #E3D9CB;
-    border-radius:18px;
-    padding:26px 18px 24px;
+  /* ---------- quiet actions ---------- */
+  .actions{display:flex; gap:8px}
+  .quiet{
+    flex:1 1 0; min-height:42px; padding:0 10px;
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    border:1px solid var(--line); border-radius:14px;
+    background:rgba(255,255,255,.66); color:var(--ink-2);
+    font-family:inherit; font-size:13px; font-weight:650; cursor:pointer;
+    transition:transform .08s ease, background .15s ease, border-color .15s, color .15s;
+  }
+  .quiet svg{width:13px; height:13px; opacity:.75}
+  .quiet:active{transform:scale(.985); background:#F6F0E7}
+  .quiet:disabled{opacity:.38; cursor:default; transform:none; background:rgba(255,255,255,.66)}
+  .quiet.armed{background:#FDEDE8; border-color:#F2C7B9; color:var(--danger); font-weight:750}
+
+  .hint{
+    margin:-2px 4px 0; font-size:11.5px; color:#948A80; line-height:1.5;
     text-align:center;
-    color:var(--muted);
   }
-  .empty .bubble{
-    width:44px; height:44px; margin:0 auto 10px; border-radius:14px;
-    display:grid; place-items:center;
-    background:#FFF4EC; color:#F0925F;
-    font-size:24px; font-weight:700;
-  }
-  .empty p{margin:0 0 3px; font-size:14.5px; font-weight:700; color:var(--ink-2)}
-  .empty span{font-size:12.5px}
-  .empty b{color:var(--accent-2); font-weight:700}
+  .hint[hidden]{display:none}
 
   .foot{
-    text-align:center; font-size:11.5px; color:#948A80; padding:6px 10px 0; line-height:1.5;
+    text-align:center; font-size:11.5px; color:#948A80; padding:2px 10px 0; line-height:1.5;
   }
 
   /* ---------- sheet drawer ---------- */
@@ -421,31 +405,33 @@
     <button class="new-sheet" id="newSheetBtn" type="button">+ 새 시트</button>
   </div>
 
-  <section class="total-card" aria-label="합계">
-    <div class="total-top">
-      <span class="total-label">합계</span>
-      <span class="badge" id="countChip">총 0건</span>
-      <button class="copy" id="copyBtn" type="button" disabled aria-label="합계 복사">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 5.5A2.5 2.5 0 0 0 12.5 3H6a2.5 2.5 0 0 0-2.5 2.5V13"/></svg>
-        합계 복사
+  <section class="sheet" aria-label="계산 표">
+    <div class="table">
+      <div class="thead" aria-hidden="true">
+        <span class="c-idx">#</span>
+        <span class="c-memo">메모</span>
+        <span class="c-num">숫자</span>
+        <span class="c-del"></span>
+      </div>
+      <div class="tbody" id="tableBody"></div>
+      <button class="add-row" id="addRowBtn" type="button">
+        <span class="plus" aria-hidden="true">+</span>칸 추가
       </button>
+      <div class="tfoot" aria-label="합계">
+        <div class="tf-top">
+          <span class="tf-label">합계</span>
+          <span class="tf-count" id="countChip">총 0건</span>
+          <button class="copy" id="copyBtn" type="button" disabled aria-label="합계 복사">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 5.5A2.5 2.5 0 0 0 12.5 3H6a2.5 2.5 0 0 0-2.5 2.5V13"/></svg>
+            복사
+          </button>
+        </div>
+        <div class="tf-value" id="totalValue">0</div>
+        <div class="tf-last" id="totalFoot">아직 더한 숫자가 없어요</div>
+      </div>
     </div>
-    <div class="total-value" id="totalValue">0</div>
-    <div class="total-foot"><span class="last" id="totalFoot">아직 더한 숫자가 없어요</span></div>
-  </section>
 
-  <section class="entry" aria-label="숫자 입력">
-    <div class="field" id="numField">
-      <input id="numInput" type="text" inputmode="decimal" enterkeyhint="done"
-             autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
-             placeholder="0" aria-label="더할 숫자">
-    </div>
-    <div class="memo-wrap">
-      <input id="memoInput" type="text" maxlength="40" enterkeyhint="done"
-             autocomplete="off" placeholder="메모 (선택)" aria-label="메모 (선택)">
-    </div>
-    <button class="add" id="addBtn" type="button"><span class="plus" aria-hidden="true">+</span> 더하기</button>
-    <div class="quick">
+    <div class="actions">
       <button class="quiet" id="undoBtn" type="button" disabled>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h9a6 6 0 0 1 0 12h-3"/></svg>
         방금 취소
@@ -455,19 +441,8 @@
         전체 초기화
       </button>
     </div>
-  </section>
 
-  <section class="history" aria-label="입력 히스토리">
-    <div class="history-head">
-      <h2>입력 히스토리</h2>
-      <span class="sort">최신순</span>
-    </div>
-    <ul class="list" id="list"></ul>
-    <div class="empty" id="empty">
-      <div class="bubble" aria-hidden="true">+</div>
-      <p>이 시트에 아직 숫자가 없어요</p>
-      <span>위에 숫자를 넣고 <b>+ 더하기</b>를 눌러 보세요</span>
-    </div>
+    <p class="hint" id="hint">칸에 숫자를 넣으면 맨 아래 <b>합계</b>가 바로 바뀌어요. 엔터를 치면 다음 칸이 생겨요.</p>
   </section>
 
   <div class="foot">숫자는 이 기기 브라우저에만 저장되고, 시트별로 따로 보관돼요.</div>
@@ -506,14 +481,11 @@
     foot: document.getElementById('totalFoot'),
     count: document.getElementById('countChip'),
     copy: document.getElementById('copyBtn'),
-    num: document.getElementById('numInput'),
-    numField: document.getElementById('numField'),
-    memo: document.getElementById('memoInput'),
-    add: document.getElementById('addBtn'),
     undo: document.getElementById('undoBtn'),
     reset: document.getElementById('resetBtn'),
-    list: document.getElementById('list'),
-    empty: document.getElementById('empty'),
+    tbody: document.getElementById('tableBody'),
+    addRow: document.getElementById('addRowBtn'),
+    hint: document.getElementById('hint'),
     toast: document.getElementById('toast'),
     sheetTitle: document.getElementById('sheetTitle'),
     sheetTitleBtn: document.getElementById('sheetTitleBtn'),
@@ -530,6 +502,8 @@
   };
 
   var db = { activeId: null, sheets: [] };
+  var drafts = [];                 // not-yet-saved rows of the active sheet (never persisted)
+  var draftSeq = 0;
   var toastTimer = null;
   var bumpTimer = null;
   var resetArmed = false;
@@ -606,7 +580,6 @@
   }
 
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
-  function clockTime(ts) { var d = new Date(ts); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds()); }
   function niceTime(ts) { var d = new Date(ts); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
   function dayLabel(ts) {
     var d = new Date(ts), now = new Date();
@@ -748,6 +721,14 @@
     sheet().updatedAt = Date.now();
   }
 
+  function entryById(id) {
+    var s = sheet();
+    for (var i = 0; i < s.entries.length; i++) {
+      if (s.entries[i].id === id) return s.entries[i];
+    }
+    return null;
+  }
+
   /* ================= feedback ================= */
 
   function toast(msg) {
@@ -757,30 +738,203 @@
     toastTimer = setTimeout(function () { els.toast.classList.remove('show'); }, 2000);
   }
 
-  function shake(el) {
-    el.classList.add('invalid');
-    setTimeout(function () { el.classList.remove('invalid'); }, 700);
+  function bumpTotal() {
+    els.total.classList.add('bump');
+    clearTimeout(bumpTimer);
+    bumpTimer = setTimeout(function () { els.total.classList.remove('bump'); }, 150);
   }
 
-  /* ================= render: active sheet ================= */
+  /* ================= table rows ================= */
 
-  function render(opts) {
+  function newDraft() {
+    draftSeq++;
+    return { id: 'd' + Date.now().toString(36) + draftSeq, memo: '', num: '' };
+  }
+
+  function findDraft(id) {
+    for (var i = 0; i < drafts.length; i++) {
+      if (drafts[i].id === id) return drafts[i];
+    }
+    return null;
+  }
+
+  function sizeClass(text) {
+    if (text.length > 15) return ' sm';
+    if (text.length > 10) return ' md';
+    return '';
+  }
+
+  function numSizeClass(text) {
+    var len = text.length;
+    if (len > 13) return ' n3';
+    if (len > 9) return ' n2';
+    return '';
+  }
+
+  function buildRow(kind, id, index, data) {
+    var row = document.createElement('div');
+    row.className = 'trow' + (kind === 'draft' ? ' draft' : '') + (data.neg ? ' neg' : '');
+    row.setAttribute('data-row', id);
+    row.setAttribute('data-kind', kind);
+
+    var idx = document.createElement('span');
+    idx.className = 'c-idx';
+    idx.textContent = '#' + (index + 1);
+
+    var memo = document.createElement('input');
+    memo.type = 'text';
+    memo.className = 'cell cell-memo';
+    memo.maxLength = 40;
+    memo.autocomplete = 'off';
+    memo.setAttribute('enterkeyhint', 'next');
+    memo.setAttribute('placeholder', '메모');
+    memo.setAttribute('aria-label', (index + 1) + '번째 칸 메모');
+    memo.value = data.memo || '';
+
+    var num = document.createElement('input');
+    num.type = 'text';
+    num.className = 'cell cell-num' + numSizeClass(data.num || '');
+    num.setAttribute('inputmode', 'decimal');
+    num.setAttribute('autocomplete', 'off');
+    num.setAttribute('autocorrect', 'off');
+    num.setAttribute('autocapitalize', 'off');
+    num.setAttribute('spellcheck', 'false');
+    num.setAttribute('enterkeyhint', 'next');
+    num.setAttribute('placeholder', '0');
+    num.setAttribute('aria-label', (index + 1) + '번째 칸 숫자');
+    num.value = data.num || '';
+
+    var del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'c-del';
+    del.textContent = '×';
+    del.setAttribute('data-del', id);
+    del.setAttribute('aria-label', (index + 1) + '번째 칸 지우기');
+
+    row.appendChild(idx);
+    row.appendChild(memo);
+    row.appendChild(num);
+    row.appendChild(del);
+    return row;
+  }
+
+  function rowElement(id) {
+    var rows = els.tbody.children;
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].getAttribute('data-row') === id) return rows[i];
+    }
+    return null;
+  }
+
+  function renumberRows() {
+    var rows = els.tbody.children;
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i];
+      row.querySelector('.c-idx').textContent = '#' + (i + 1);
+      var memo = row.querySelector('.cell-memo');
+      var num = row.querySelector('.cell-num');
+      memo.setAttribute('aria-label', (i + 1) + '번째 칸 메모');
+      num.setAttribute('aria-label', (i + 1) + '번째 칸 숫자');
+      row.querySelector('.c-del').setAttribute('aria-label', (i + 1) + '번째 칸 지우기');
+    }
+  }
+
+  /* keep typed-but-unsaved text when the table is rebuilt */
+  function syncDrafts() {
+    for (var i = 0; i < drafts.length; i++) {
+      var d = drafts[i];
+      var row = rowElement(d.id);
+      if (!row) continue;
+      d.num = row.querySelector('.cell-num').value;
+      d.memo = row.querySelector('.cell-memo').value;
+    }
+  }
+
+  function renderTable(opts) {
     opts = opts || {};
     var s = sheet();
-    var total = totalOf(s);
+    syncDrafts();
+    if (!drafts.length && !s.entries.length) drafts.push(newDraft());
 
-    var text = fmt(total);
-    els.total.textContent = text;
-    els.total.classList.toggle('md', text.length > 10 && text.length <= 15);
-    els.total.classList.toggle('sm', text.length > 15);
-
-    if (opts.bump) {
-      els.total.classList.add('bump');
-      clearTimeout(bumpTimer);
-      bumpTimer = setTimeout(function () { els.total.classList.remove('bump'); }, 150);
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < s.entries.length; i++) {
+      var e = s.entries[i];
+      frag.appendChild(buildRow('entry', e.id, i, { memo: e.memo, num: fmt(e.v), neg: e.v < 0n }));
+    }
+    for (var j = 0; j < drafts.length; j++) {
+      var d = drafts[j];
+      frag.appendChild(buildRow('draft', d.id, s.entries.length + j, { memo: d.memo, num: d.num }));
     }
 
-    els.count.textContent = '총 ' + s.entries.length + '건';
+    els.tbody.textContent = '';
+    els.tbody.appendChild(frag);
+    els.hint.hidden = s.entries.length > 0;
+    refreshTotals();
+    if (opts.focusId) focusRow(opts.focusId, opts.field || 'num');
+  }
+
+  function focusRow(id, field) {
+    var row = rowElement(id);
+    if (!row) return;
+    var el = row.querySelector(field === 'memo' ? '.cell-memo' : '.cell-num');
+    if (!el) return;
+    try { el.focus(); } catch (e) {}
+    var end = el.value.length;
+    try { el.setSelectionRange(end, end); } catch (e) {}
+  }
+
+  function appendDraftRow() {
+    var d = newDraft();
+    drafts.push(d);
+    var row = buildRow('draft', d.id, els.tbody.children.length, { memo: d.memo, num: d.num });
+    els.tbody.appendChild(row);
+    renumberRows();
+    return row;
+  }
+
+  /* ================= totals ================= */
+
+  function liveSum() {
+    var s = sheet();
+    var total = 0n;
+    var count = 0;
+
+    for (var i = 0; i < s.entries.length; i++) {
+      var e = s.entries[i];
+      var v = e.v;
+      var row = rowElement(e.id);
+      if (row) {
+        var p = parseAmount(row.querySelector('.cell-num').value);
+        if (p.ok) v = p.value;
+      }
+      total += v;
+      count++;
+    }
+
+    for (var j = 0; j < drafts.length; j++) {
+      var d = drafts[j];
+      var dRow = rowElement(d.id);
+      if (!dRow) continue;
+      var dp = parseAmount(dRow.querySelector('.cell-num').value);
+      if (dp.ok) { total += dp.value; count++; }
+    }
+
+    return { total: total, count: count };
+  }
+
+  function refreshTotals() {
+    var s = sheet();
+    var live = liveSum();
+    var text = fmt(live.total);
+
+    els.total.textContent = text;
+    els.total.className = 'tf-value' + sizeClass(text);
+    els.count.textContent = '총 ' + live.count + '건';
+
+    els.copy.disabled = live.count === 0;
+    els.undo.disabled = s.entries.length === 0;
+    els.reset.disabled = s.entries.length === 0;
+    if (!s.entries.length && resetArmed) disarmReset();
 
     if (s.entries.length) {
       var last = s.entries[s.entries.length - 1];
@@ -788,79 +942,307 @@
     } else {
       els.foot.textContent = '아직 더한 숫자가 없어요';
     }
+  }
 
-    els.copy.disabled = s.entries.length === 0;
-    els.undo.disabled = s.entries.length === 0;
-    els.reset.disabled = s.entries.length === 0;
-    if (!s.entries.length && resetArmed) disarmReset();
+  function markNumSize(el) {
+    var base = 'cell cell-num';
+    el.className = base + numSizeClass(el.value);
+  }
 
-    /* history: newest first, running total computed in entry order */
-    var running = 0n;
-    var cum = [];
-    for (var i = 0; i < s.entries.length; i++) { running += s.entries[i].v; cum.push(running); }
+  /* ================= row actions ================= */
 
-    var frag = document.createDocumentFragment();
-    for (var j = s.entries.length - 1; j >= 0; j--) {
-      var e = s.entries[j];
-      var li = document.createElement('li');
-      li.className = 'row' + (opts.freshId && e.id === opts.freshId ? ' fresh' : '');
-      li.setAttribute('data-id', e.id);
+  function commitDraftRow(row) {
+    var id = row.getAttribute('data-row');
+    var numEl = row.querySelector('.cell-num');
+    var memoEl = row.querySelector('.cell-memo');
+    var raw = numEl.value;
+    var memo = memoEl.value.replace(/\s+/g, ' ').trim().slice(0, 40);
 
-      var body = document.createElement('div');
-      body.className = 'row-body';
-
-      var l1 = document.createElement('div');
-      l1.className = 'row-l1';
-      var idx = document.createElement('span');
-      idx.className = 'idx';
-      idx.textContent = '#' + (j + 1);
-      var amt = document.createElement('span');
-      amt.className = 'amt' + (e.v < 0n ? ' neg' : '');
-      amt.textContent = fmtSigned(e.v);
-      amt.title = fmtSigned(e.v);
-      l1.appendChild(idx);
-      l1.appendChild(amt);
-
-      var l2 = document.createElement('div');
-      l2.className = 'row-l2';
-      var cumEl = document.createElement('span');
-      cumEl.className = 'cum';
-      cumEl.textContent = '누적 ' + fmt(cum[j]);
-      var dot = document.createElement('span');
-      dot.className = 'dot';
-      dot.textContent = '·';
-      var time = document.createElement('span');
-      time.className = 'time';
-      time.textContent = clockTime(e.ts);
-      l2.appendChild(cumEl);
-      l2.appendChild(dot);
-      l2.appendChild(time);
-      if (e.memo) {
-        var memo = document.createElement('span');
-        memo.className = 'memo';
-        memo.textContent = e.memo;
-        memo.title = e.memo;
-        l2.appendChild(memo);
-      }
-
-      body.appendChild(l1);
-      body.appendChild(l2);
-
-      var del = document.createElement('button');
-      del.type = 'button';
-      del.className = 'del';
-      del.setAttribute('data-del', e.id);
-      del.setAttribute('aria-label', (j + 1) + '번째 항목 ' + fmtSigned(e.v) + ' 삭제');
-      del.textContent = '×';
-
-      li.appendChild(body);
-      li.appendChild(del);
-      frag.appendChild(li);
+    if (!raw.trim()) {
+      var d = findDraft(id);
+      if (d) d.memo = memo;
+      if (memo) toast('숫자를 넣으면 이 칸이 저장돼요');
+      return null;
     }
 
-    els.list.textContent = '';
-    els.list.appendChild(frag);
-    els.empty.hidden = s.entries.length > 0;
+    var parsed = parseAmount(raw);
+    if (!parsed.ok) {
+      toast(parsed.reason === 'too-big' ? '숫자가 너무 커요 (1조 미만까지)' : '숫자만 입력할 수 있어요');
+      numEl.value = '';
+      markNumSize(numEl);
+      numEl.classList.add('invalid');
+      setTimeout(function () { numEl.classList.remove('invalid'); }, 600);
+      try { numEl.focus(); } catch (e) {}
+      return null;
+    }
+
+    var s = sheet();
+    var entry = {
+      id: newId('e'),
+      v: parsed.value,
+      memo: memo,
+      ts: Date.now()
+    };
+    s.entries.push(entry);
+    s.updatedAt = entry.ts;
+    drafts = drafts.filter(function (x) { return x.id !== id; });
+
+    // turn this very row into a saved row, in place (no focus loss)
+    var pos = Array.prototype.indexOf.call(els.tbody.children, row);
+    var inPlace = pos === els.tbody.children.length - 1;
+    row.classList.remove('draft');
+    row.classList.add('fresh');
+    setTimeout(function () { row.classList.remove('fresh'); }, 400);
+    row.classList.toggle('neg', entry.v < 0n);
+    row.setAttribute('data-kind', 'entry');
+    row.setAttribute('data-row', entry.id);
+    row.querySelector('.c-del').setAttribute('data-del', entry.id);
+    numEl.value = fmt(entry.v);
+    markNumSize(numEl);
+    memoEl.value = entry.memo;
+
+    save();
+    if (!inPlace) { renderTable(); }
+    else { renumberRows(); refreshTotals(); }
+    bumpTotal();
+    return entry;
+  }
+
+  function commitEntryRow(row) {
+    var id = row.getAttribute('data-row');
+    var e = entryById(id);
+    if (!e) return false;
+
+    var numEl = row.querySelector('.cell-num');
+    var memoEl = row.querySelector('.cell-memo');
+    var raw = numEl.value;
+    var changed = false;
+
+    if (!raw.trim()) {
+      toast('숫자를 지우려면 오른쪽 ×를 눌러 주세요');
+      numEl.value = fmt(e.v);
+    } else {
+      var parsed = parseAmount(raw);
+      if (!parsed.ok) {
+        toast(parsed.reason === 'too-big' ? '숫자가 너무 커요 (1조 미만까지)' : '숫자만 입력할 수 있어요');
+        numEl.value = fmt(e.v);
+      } else if (parsed.value !== e.v) {
+        e.v = parsed.value;
+        changed = true;
+        numEl.value = fmt(e.v);
+      } else {
+        numEl.value = fmt(e.v);
+      }
+    }
+    markNumSize(numEl);
+    try { numEl.scrollLeft = 0; } catch (err) {}
+    row.classList.toggle('neg', e.v < 0n);
+
+    var memo = memoEl.value.replace(/\s+/g, ' ').trim().slice(0, 40);
+    if (memo !== e.memo) { e.memo = memo; changed = true; }
+    memoEl.value = e.memo;
+
+    if (changed) { touch(); save(); refreshTotals(); }
+    return changed;
+  }
+
+  function deleteEntry(id) {
+    var s = sheet();
+    for (var i = 0; i < s.entries.length; i++) {
+      if (s.entries[i].id === id) {
+        var removed = s.entries.splice(i, 1)[0];
+        touch();
+        save();
+        renderTable();
+        toast(fmtSigned(removed.v) + ' 지웠어요');
+        return;
+      }
+    }
+  }
+
+  function removeDraftRow(row) {
+    var id = row.getAttribute('data-row');
+    syncDrafts();
+    drafts = drafts.filter(function (d) { return d.id !== id; });
+    row.parentNode.removeChild(row);
+    renumberRows();
+    if (!drafts.length && !sheet().entries.length) appendDraftRow();
+    refreshTotals();
+  }
+
+  function undoLast() {
+    var s = sheet();
+    if (!s.entries.length) return;
+    var last = s.entries.pop();
+    touch();
+    save();
+    renderTable();
+    toast(fmtSigned(last.v) + ' 지웠어요');
+  }
+
+  function armReset() {
+    resetArmed = true;
+    els.reset.classList.add('armed');
+    els.reset.textContent = '정말 지울까요?';
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(disarmReset, 4000);
+  }
+
+  function disarmReset() {
+    resetArmed = false;
+    clearTimeout(resetTimer);
+    els.reset.classList.remove('armed');
+    els.reset.innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg>전체 초기화';
+  }
+
+  function resetAll() {
+    var s = sheet();
+    if (!s.entries.length) return;
+    if (!resetArmed) { armReset(); toast('한 번 더 누르면 이 시트를 비워요'); return; }
+    s.entries = [];
+    drafts = [];
+    touch();
+    save();
+    disarmReset();
+    renderTable();
+    toast('시트를 비웠어요');
+  }
+
+  function copyTotal() {
+    var live = liveSum();
+    if (!live.count) return;
+    var plain = fmtPlain(live.total);
+    var done = function () { toast('합계 ' + fmt(live.total) + ' 복사했어요'); };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(plain).then(done, function () { legacyCopy(plain, done); });
+    } else {
+      legacyCopy(plain, done);
+    }
+  }
+
+  function legacyCopy(text, done) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (ok) done();
+      else toast('복사하지 못했어요');
+    } catch (e) {
+      toast('복사하지 못했어요');
+    }
+  }
+
+  /* ================= actions: sheets ================= */
+
+  function createSheet() {
+    var titles = db.sheets.map(function (s) { return s.title; });
+    var s = makeSheet(defaultTitle(titles));
+    db.sheets.push(s);
+    db.activeId = s.id;
+    drafts = [];
+    save();
+    renderAll();
+    closeDrawer();
+    toast('새 시트 ‘' + s.title + '’');
+    var first = els.tbody.querySelector('.trow');
+    if (first) focusRow(first.getAttribute('data-row'), 'num');
+  }
+
+  function openSheet(id) {
+    var target = null;
+    for (var i = 0; i < db.sheets.length; i++) {
+      if (db.sheets[i].id === id) { target = db.sheets[i]; break; }
+    }
+    if (!target) return;
+    cancelSheetDelete();
+    db.activeId = id;
+    drafts = [];
+    save();
+    if (renameOpen) endRename(false);
+    disarmReset();
+    renderAll();
+    closeDrawer();
+    toast('‘' + target.title + '’ 열었어요');
+  }
+
+  function askDeleteSheet(id) {
+    pendingSheetDelete = id;
+    clearTimeout(pendingSheetTimer);
+    pendingSheetTimer = setTimeout(cancelSheetDelete, 4000);
+    renderDrawer();
+  }
+
+  function cancelSheetDelete() {
+    pendingSheetDelete = null;
+    clearTimeout(pendingSheetTimer);
+    if (isDrawerOpen()) renderDrawer();
+  }
+
+  function deleteSheet(id) {
+    var idx = -1;
+    for (var i = 0; i < db.sheets.length; i++) {
+      if (db.sheets[i].id === id) { idx = i; break; }
+    }
+    if (idx < 0) return;
+
+    var removed = db.sheets[idx];
+    db.sheets.splice(idx, 1);
+
+    if (!db.sheets.length) {
+      var blank = makeSheet(defaultTitle([]));
+      db.sheets.push(blank);
+      db.activeId = blank.id;
+      drafts = [];
+    } else if (db.activeId === id) {
+      var next = db.sheets[Math.min(idx, db.sheets.length - 1)];
+      db.activeId = next.id;
+      drafts = [];
+    }
+
+    pendingSheetDelete = null;
+    clearTimeout(pendingSheetTimer);
+    save();
+    renderAll();
+    renderDrawer();
+    toast('‘' + removed.title + '’ 시트를 지웠어요');
+  }
+
+  function startRename() {
+    if (renameOpen) return;
+    renameOpen = true;
+    els.sheetTitleInput.value = sheet().title;
+    els.sheetTitleBtn.hidden = true;
+    els.sheetTitleInput.hidden = false;
+    els.sheetTitleInput.focus();
+    try { els.sheetTitleInput.setSelectionRange(0, els.sheetTitleInput.value.length); } catch (e) {}
+  }
+
+  function endRename(commit) {
+    if (!renameOpen) return;
+    renameOpen = false;
+    if (commit) {
+      var t = els.sheetTitleInput.value.replace(/\s+/g, ' ').trim().slice(0, 30);
+      if (t && t !== sheet().title) {
+        sheet().title = t;
+        touch();
+        save();
+        toast('시트 이름을 바꿨어요');
+      }
+    }
+    els.sheetTitleInput.hidden = true;
+    els.sheetTitleBtn.hidden = false;
+    renderSheetBar();
+    if (isDrawerOpen()) renderDrawer();
   }
 
   function renderSheetBar() {
@@ -871,7 +1253,7 @@
     document.title = s.title + ' · 더하기';
   }
 
-  /* ================= render: drawer ================= */
+  /* ================= drawer ================= */
 
   function renderDrawer() {
     var frag = document.createDocumentFragment();
@@ -967,229 +1349,6 @@
     els.sheetList.appendChild(frag);
   }
 
-  /* ================= actions: entries ================= */
-
-  function addEntry() {
-    var parsed = parseAmount(els.num.value);
-    if (!parsed.ok) {
-      if (parsed.reason === 'empty') toast('더할 숫자를 입력해 주세요');
-      else if (parsed.reason === 'too-big') toast('숫자가 너무 커요 (1조 미만까지)');
-      else toast('숫자만 입력할 수 있어요');
-      shake(els.numField);
-      els.num.focus();
-      try { els.num.select(); } catch (e) {}
-      return;
-    }
-
-    var s = sheet();
-    var entry = {
-      id: newId('e'),
-      v: parsed.value,
-      memo: els.memo.value.trim().slice(0, 40),
-      ts: Date.now()
-    };
-    s.entries.push(entry);
-    s.updatedAt = entry.ts;
-
-    els.num.value = '';
-    els.memo.value = '';
-    if (resetArmed) disarmReset();
-
-    save();
-    render({ freshId: entry.id, bump: true });
-    toast(fmtSigned(entry.v) + ' 더했어요');
-
-    els.num.focus();
-    try { els.num.setSelectionRange(0, 0); } catch (e) {}
-  }
-
-  function undoLast() {
-    var s = sheet();
-    if (!s.entries.length) return;
-    var last = s.entries.pop();
-    touch();
-    save();
-    render();
-    toast(fmtSigned(last.v) + ' 지웠어요');
-    els.num.focus();
-  }
-
-  function deleteEntry(id) {
-    var s = sheet();
-    for (var i = 0; i < s.entries.length; i++) {
-      if (s.entries[i].id === id) {
-        var removed = s.entries.splice(i, 1)[0];
-        touch();
-        save();
-        render();
-        toast(fmtSigned(removed.v) + ' 삭제했어요');
-        return;
-      }
-    }
-  }
-
-  function armReset() {
-    resetArmed = true;
-    els.reset.classList.add('armed');
-    els.reset.textContent = '정말 지울까요?';
-    clearTimeout(resetTimer);
-    resetTimer = setTimeout(disarmReset, 4000);
-  }
-
-  function disarmReset() {
-    resetArmed = false;
-    clearTimeout(resetTimer);
-    els.reset.classList.remove('armed');
-    els.reset.innerHTML =
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg>전체 초기화';
-  }
-
-  function resetAll() {
-    var s = sheet();
-    if (!s.entries.length) return;
-    if (!resetArmed) { armReset(); toast('한 번 더 누르면 이 시트를 비워요'); return; }
-    s.entries = [];
-    touch();
-    save();
-    disarmReset();
-    render();
-    toast('시트를 비웠어요');
-  }
-
-  function copyTotal() {
-    var s = sheet();
-    if (!s.entries.length) return;
-    var total = totalOf(s);
-    var plain = fmtPlain(total);
-    var done = function () { toast('합계 ' + fmt(total) + ' 복사했어요'); };
-
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(plain).then(done, function () { legacyCopy(plain, done); });
-    } else {
-      legacyCopy(plain, done);
-    }
-  }
-
-  function legacyCopy(text, done) {
-    try {
-      var ta = document.createElement('textarea');
-      ta.value = text;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.top = '-1000px';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      ta.setSelectionRange(0, text.length);
-      var ok = document.execCommand('copy');
-      document.body.removeChild(ta);
-      if (ok) done();
-      else toast('복사하지 못했어요');
-    } catch (e) {
-      toast('복사하지 못했어요');
-    }
-  }
-
-  /* ================= actions: sheets ================= */
-
-  function createSheet() {
-    var titles = db.sheets.map(function (s) { return s.title; });
-    var s = makeSheet(defaultTitle(titles));
-    db.sheets.push(s);
-    db.activeId = s.id;
-    save();
-    renderAll();
-    closeDrawer();
-    toast('새 시트 ‘' + s.title + '’');
-    els.num.focus();
-  }
-
-  function openSheet(id) {
-    var target = null;
-    for (var i = 0; i < db.sheets.length; i++) {
-      if (db.sheets[i].id === id) { target = db.sheets[i]; break; }
-    }
-    if (!target) return;
-    cancelSheetDelete();
-    db.activeId = id;
-    save();
-    if (renameOpen) endRename(false);
-    disarmReset();
-    renderAll();
-    closeDrawer();
-    toast('‘' + target.title + '’ 열었어요');
-  }
-
-  function askDeleteSheet(id) {
-    pendingSheetDelete = id;
-    clearTimeout(pendingSheetTimer);
-    pendingSheetTimer = setTimeout(cancelSheetDelete, 4000);
-    renderDrawer();
-  }
-
-  function cancelSheetDelete() {
-    pendingSheetDelete = null;
-    clearTimeout(pendingSheetTimer);
-    if (isDrawerOpen()) renderDrawer();
-  }
-
-  function deleteSheet(id) {
-    var idx = -1;
-    for (var i = 0; i < db.sheets.length; i++) {
-      if (db.sheets[i].id === id) { idx = i; break; }
-    }
-    if (idx < 0) return;
-
-    var removed = db.sheets[idx];
-    db.sheets.splice(idx, 1);
-
-    if (!db.sheets.length) {
-      var blank = makeSheet(defaultTitle([]));
-      db.sheets.push(blank);
-      db.activeId = blank.id;
-    } else if (db.activeId === id) {
-      var next = db.sheets[Math.min(idx, db.sheets.length - 1)];
-      db.activeId = next.id;
-    }
-
-    pendingSheetDelete = null;
-    clearTimeout(pendingSheetTimer);
-    save();
-    renderAll();
-    renderDrawer();
-    toast('‘' + removed.title + '’ 시트를 지웠어요');
-  }
-
-  function startRename() {
-    if (renameOpen) return;
-    renameOpen = true;
-    els.sheetTitleInput.value = sheet().title;
-    els.sheetTitleBtn.hidden = true;
-    els.sheetTitleInput.hidden = false;
-    els.sheetTitleInput.focus();
-    try { els.sheetTitleInput.setSelectionRange(0, els.sheetTitleInput.value.length); } catch (e) {}
-  }
-
-  function endRename(commit) {
-    if (!renameOpen) return;
-    renameOpen = false;
-    if (commit) {
-      var t = els.sheetTitleInput.value.replace(/\s+/g, ' ').trim().slice(0, 30);
-      if (t && t !== sheet().title) {
-        sheet().title = t;
-        touch();
-        save();
-        toast('시트 이름을 바꿨어요');
-      }
-    }
-    els.sheetTitleInput.hidden = true;
-    els.sheetTitleBtn.hidden = false;
-    renderSheetBar();
-    if (isDrawerOpen()) renderDrawer();
-  }
-
-  /* ================= drawer plumbing ================= */
-
   function isDrawerOpen() { return !els.layer.hidden && els.layer.classList.contains('open'); }
 
   function openDrawer() {
@@ -1197,7 +1356,6 @@
     renderDrawer();
     els.layer.hidden = false;
     document.body.classList.add('locked');
-    // next frame so the open transition has a starting point
     requestAnimationFrame(function () { els.layer.classList.add('open'); });
   }
 
@@ -1211,17 +1369,84 @@
   }
 
   function renderAll() {
-    render({ bump: false });
+    renderTable();
     renderSheetBar();
-    // a different sheet means a different history: start reading from the top
     if (typeof window.scrollY === 'number' && window.scrollY > 0) {
       try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
     }
   }
 
-  /* ================= wiring ================= */
+  /* ================= table events ================= */
 
-  els.add.addEventListener('click', addEntry);
+  els.tbody.addEventListener('input', function (ev) {
+    var el = ev.target;
+    if (el.classList.contains('cell-num')) {
+      el.classList.remove('invalid');
+      markNumSize(el);
+      refreshTotals();
+    }
+  });
+
+  els.tbody.addEventListener('focusin', function (ev) {
+    var el = ev.target;
+    if (el.classList && el.classList.contains('cell-num') && el.value.indexOf(',') !== -1) {
+      el.value = el.value.replace(/,/g, '');
+      markNumSize(el);
+      var end = el.value.length;
+      try { el.setSelectionRange(end, end); } catch (e) {}
+    }
+  });
+
+  els.tbody.addEventListener('focusout', function (ev) {
+    var el = ev.target;
+    if (!el.classList || (!el.classList.contains('cell-num') && !el.classList.contains('cell-memo'))) return;
+    var row = el.closest ? el.closest('.trow') : null;
+    if (!row) return;
+    if (row.getAttribute('data-kind') === 'draft') commitDraftRow(row);
+    else commitEntryRow(row);
+  });
+
+  els.tbody.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter') return;
+    var el = ev.target;
+    if (!el.classList || (!el.classList.contains('cell-num') && !el.classList.contains('cell-memo'))) return;
+    ev.preventDefault();
+
+    var row = el.closest('.trow');
+    var field = el.classList.contains('cell-memo') ? 'memo' : 'num';
+    var wasDraft = row.getAttribute('data-kind') === 'draft';
+
+    if (wasDraft) {
+      if (!commitDraftRow(row)) return;   // nothing valid to save: stay put
+    } else {
+      commitEntryRow(row);
+    }
+
+    var rows = Array.prototype.slice.call(els.tbody.children);
+    var pos = rows.indexOf(row);
+    var next = pos >= 0 ? rows[pos + 1] : null;
+    if (!next) {
+      next = appendDraftRow();
+    }
+    focusRow(next.getAttribute('data-row'), field);
+  });
+
+  els.tbody.addEventListener('click', function (ev) {
+    var btn = ev.target.closest ? ev.target.closest('[data-del]') : null;
+    if (!btn) return;
+    var row = btn.closest('.trow');
+    if (!row) return;
+    if (row.getAttribute('data-kind') === 'draft') removeDraftRow(row);
+    else deleteEntry(btn.getAttribute('data-del'));
+  });
+
+  els.addRow.addEventListener('click', function () {
+    var row = appendDraftRow();
+    focusRow(row.getAttribute('data-row'), 'num');
+  });
+
+  /* ================= wiring: chrome ================= */
+
   els.undo.addEventListener('click', undoLast);
   els.reset.addEventListener('click', resetAll);
   els.copy.addEventListener('click', copyTotal);
@@ -1237,19 +1462,6 @@
     else if (ev.key === 'Escape') { ev.preventDefault(); endRename(false); }
   });
   els.sheetTitleInput.addEventListener('blur', function () { endRename(true); });
-
-  els.num.addEventListener('keydown', function (ev) {
-    if (ev.key === 'Enter') { ev.preventDefault(); addEntry(); }
-  });
-  els.memo.addEventListener('keydown', function (ev) {
-    if (ev.key === 'Enter') { ev.preventDefault(); addEntry(); }
-  });
-  els.num.addEventListener('input', function () { els.numField.classList.remove('invalid'); });
-
-  els.list.addEventListener('click', function (ev) {
-    var btn = ev.target.closest ? ev.target.closest('[data-del]') : null;
-    if (btn) deleteEntry(btn.getAttribute('data-del'));
-  });
 
   els.sheetList.addEventListener('click', function (ev) {
     var node = ev.target.closest ? ev.target : null;
@@ -1278,6 +1490,7 @@
   window.addEventListener('storage', function (ev) {
     if (ev.key !== STORAGE_KEY) return;
     db = loadDB();
+    drafts = [];
     if (renameOpen) endRename(false);
     renderAll();
     if (isDrawerOpen()) renderDrawer();
